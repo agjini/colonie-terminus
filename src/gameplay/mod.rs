@@ -2,6 +2,7 @@ use bevy::prelude::*;
 
 pub mod affix;
 mod animation;
+pub mod element;
 mod enemy;
 pub mod health;
 mod layer;

@@ -1,6 +1,7 @@
 use crate::audio::{AudioSettings, sound_fx};
 use crate::gameplay::animation::CharacterAnimation;
 use crate::gameplay::enemy::asset::{Enemy, EnemyAssets};
+use crate::gameplay::enemy::material::ElementMaterial;
 use crate::gameplay::health::Health;
 use crate::gameplay::movement::MovementController;
 use crate::hud::elimination::EliminationCount;
@@ -84,12 +85,17 @@ fn update_damage_timer(mut commands: Commands, time: Res<Time>, hurts: Query<(En
     }
 }
 
-fn flash_when_hurt(mut enemies: Query<(&Hurt, &mut Sprite)>) {
+fn flash_when_hurt(
+    enemies: Query<(&Hurt, &MeshMaterial2d<ElementMaterial>)>,
+    mut materials: ResMut<Assets<ElementMaterial>>,
+) {
     const STEPS: &[f32] = &[2.0, 2.0, 50.0, 50., 5.0, 3.0, 2.0, 1.0, 1.0];
-    for (hurt, mut sprite) in &mut enemies {
+    for (hurt, material) in &enemies {
+        let Some(mut material) = materials.get_mut(&material.0) else {
+            continue;
+        };
         let t = hurt.timer.fraction();
         let index = ((t * STEPS.len() as f32) as usize).min(STEPS.len() - 1);
-        let intensity = STEPS[index];
-        sprite.color = Color::linear_rgb(intensity, intensity, intensity);
+        material.params.flash = STEPS[index];
     }
 }

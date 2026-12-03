@@ -3,6 +3,7 @@ use bevy::prelude::*;
 
 pub mod asset;
 mod damage;
+mod material;
 pub mod movement;
 mod spawner;
 
@@ -15,6 +16,7 @@ pub fn plugin(app: &mut App) {
         movement::plugin,
         spawner::plugin,
         damage::plugin,
+        material::plugin,
     ));
 }
 
