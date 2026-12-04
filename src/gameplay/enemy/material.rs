@@ -38,10 +38,10 @@ impl Material2d for ElementMaterial {
 }
 
 impl ElementMaterial {
-    pub fn new(element: Element, texture: Handle<Image>) -> Self {
+    pub fn new(element: Option<Element>, texture: Handle<Image>) -> Self {
         Self {
             params: ElementParams {
-                tint: element.color(),
+                tint: element.map_or(LinearRgba::NONE, Element::color),
                 uv_rect: Vec4::new(0.0, 0.0, 1.0, 1.0),
                 flash: 1.0,
                 flip_x: 0,

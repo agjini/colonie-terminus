@@ -23,6 +23,8 @@ pub fn plugin(app: &mut App) {
     );
 }
 
+pub const HURT_SECS: f32 = 0.15;
+
 #[derive(Component, Reflect)]
 pub struct Hurt {
     pub timer: Timer,
@@ -64,7 +66,7 @@ fn check_damage(
             vel.0 = Vec2::ZERO;
         }
         entity.insert(Hurt {
-            timer: Timer::from_seconds(0.15, TimerMode::Once),
+            timer: Timer::from_seconds(HURT_SECS, TimerMode::Once),
             dead,
         });
         let sound = enemy_assets.hit_sounds.choose(&mut rand::rng()).unwrap();
@@ -89,13 +91,16 @@ fn flash_when_hurt(
     enemies: Query<(&Hurt, &MeshMaterial2d<ElementMaterial>)>,
     mut materials: ResMut<Assets<ElementMaterial>>,
 ) {
-    const STEPS: &[f32] = &[2.0, 2.0, 50.0, 50., 5.0, 3.0, 2.0, 1.0, 1.0];
     for (hurt, material) in &enemies {
         let Some(mut material) = materials.get_mut(&material.0) else {
             continue;
         };
-        let t = hurt.timer.fraction();
-        let index = ((t * STEPS.len() as f32) as usize).min(STEPS.len() - 1);
-        material.params.flash = STEPS[index];
+        material.params.flash = flash_intensity(hurt.timer.fraction());
     }
+}
+
+pub fn flash_intensity(progress: f32) -> f32 {
+    const STEPS: &[f32] = &[2.0, 2.0, 50.0, 50., 5.0, 3.0, 2.0, 1.0, 1.0];
+    let index = ((progress * STEPS.len() as f32) as usize).min(STEPS.len() - 1);
+    STEPS[index]
 }

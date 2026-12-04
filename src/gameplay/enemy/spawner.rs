@@ -137,7 +137,7 @@ pub fn enemy(
     let layout = sprite.texture_atlas.unwrap().layout;
     let mesh = Mesh::from(Rectangle::from_size(size))
         .translated_by((-animation.anchor * size).extend(0.0));
-    let material = ElementMaterial::new(element, sprite.image);
+    let material = ElementMaterial::new(Some(element), sprite.image);
 
     let collider = animation.hit_box.as_collider();
     (
