@@ -3,7 +3,10 @@ use bevy::prelude::*;
 
 pub mod asset;
 mod damage;
+mod material;
 pub mod movement;
+#[cfg(feature = "dev")]
+mod shader_lab;
 mod spawner;
 
 pub use damage::EnemyDeathEvent;
@@ -15,6 +18,9 @@ pub fn plugin(app: &mut App) {
         movement::plugin,
         spawner::plugin,
         damage::plugin,
+        material::plugin,
+        #[cfg(feature = "dev")]
+        shader_lab::plugin,
     ));
 }
 
