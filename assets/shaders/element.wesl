@@ -17,7 +17,7 @@ var texture_sampler: sampler;
 
 const SPRITE_HUE: f32 = 0.5;
 const BODY_SATURATION: f32 = 1.5;
-const BODY_GAIN: f32 = 1.4;
+const BODY_GAIN: f32 = 5.4;
 const GLOW_INTENSITY: f32 = 1.1;
 const IRIDESCENCE: f32 = 0.02;
 const FLICKER: f32 = 0.3;
