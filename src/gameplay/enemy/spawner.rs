@@ -1,5 +1,8 @@
+use crate::gameplay::affix::asset::{AffixAsset, AffixAssets, Affixes, Elite};
 use crate::gameplay::animation::Animation;
+use crate::gameplay::element::Element;
 use crate::gameplay::enemy::asset::{Damage, Enemy, EnemyAssets, EnemyType};
+use crate::gameplay::enemy::material::{AtlasLayout, ElementMaterial};
 use crate::gameplay::health::Health;
 use crate::gameplay::layer::GameLayer;
 use crate::gameplay::level::{RandomSeed, WorldEntity};
@@ -10,7 +13,6 @@ use crate::{AppSystems, PausableSystems};
 use avian2d::prelude::{CollisionLayers, DebugRender, LockedAxes, Mass, RigidBody};
 use bevy::color::palettes::tailwind::AMBER_400;
 use bevy::prelude::*;
-use bevy::sprite::Anchor;
 use rand::RngExt;
 use rand::seq::IndexedRandom;
 use std::f32::consts::PI;
@@ -30,6 +32,7 @@ pub fn plugin(app: &mut App) {
 
 #[derive(Resource)]
 struct SpawnTimer(Timer);
+
 fn init_spawn_timer(mut commands: Commands, enemy_assets: Res<EnemyAssets>) {
     commands.insert_resource(SpawnTimer(Timer::from_seconds(
         enemy_assets.spawn_interval_secs,
@@ -46,7 +49,10 @@ fn spawn_enemies(
     timer: Res<SpawnTimer>,
     mut rng: ResMut<RandomSeed>,
     enemy_assets: Res<EnemyAssets>,
+    affix_assets: Res<AffixAssets>,
     mut animations: ResMut<Assets<Animation>>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<ElementMaterial>>,
     mut texture_atlas_layouts: ResMut<Assets<TextureAtlasLayout>>,
     root: Single<Entity, With<EnemyRoot>>,
     camera: Single<(&Camera, &GlobalTransform)>,
@@ -90,14 +96,26 @@ fn spawn_enemies(
 
     let angle = rng.0.random_range(0.0..2.0 * PI);
     let position = center + Vec2::new(angle.cos(), angle.sin()) * radius;
+
+    let affixes = build_affixes(&affix_assets);
+    let element = *Element::ALL.choose(&mut rng.0).unwrap();
+
     root.with_children(|p| {
         p.spawn(enemy(
             position,
             enemy_type,
+            affixes,
+            element,
             &mut animations,
+            &mut meshes,
+            &mut materials,
             &mut texture_atlas_layouts,
         ));
     });
+}
+
+fn build_affixes(assets: &AffixAssets) -> Vec<AffixAsset> {
+    vec![]
 }
 
 #[derive(Component, Reflect)]
@@ -106,18 +124,25 @@ pub struct EnemyRoot;
 pub fn enemy(
     position: Vec2,
     enemy: &EnemyType,
+    elite: Elite,
+    element: Element,
     animations: &mut Assets<Animation>,
+    meshes: &mut Assets<Mesh>,
+    materials: &mut Assets<ElementMaterial>,
     texture_atlas_layouts: &mut Assets<TextureAtlasLayout>,
 ) -> impl Bundle {
-    let (mut sprite, animation) =
+    let size = animations.get(&enemy.sprite.handle).unwrap().size.as_vec2();
+    let (sprite, animation) =
         CharacterAnimation::init(animations, texture_atlas_layouts, &enemy.sprite);
-
-    sprite.color = Color::linear_rgb(0., 1., 0.);
+    let layout = sprite.texture_atlas.unwrap().layout;
+    let mesh = Mesh::from(Rectangle::from_size(size))
+        .translated_by((-animation.anchor * size).extend(0.0));
+    let material = ElementMaterial::new(Some(element), sprite.image);
 
     let collider = animation.hit_box.as_collider();
-    let anchor = animation.anchor;
     (
         Name::new(enemy.name.to_string()),
+        elite,
         WorldEntity,
         (
             Enemy {
@@ -130,9 +155,10 @@ pub fn enemy(
             Health::new(enemy.max_health),
             GameLayer::Enemy,
         ),
-        sprite,
+        Mesh2d(meshes.add(mesh)),
+        MeshMaterial2d(materials.add(material)),
+        AtlasLayout(layout),
         animation,
-        Anchor(anchor),
         Transform::from_xyz(position.x, position.y, 0.0),
         MovementController {
             max_speed: enemy.max_speed,

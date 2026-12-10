@@ -1,6 +1,8 @@
 use bevy::prelude::*;
 
+pub mod affix;
 mod animation;
+pub mod element;
 mod enemy;
 pub mod health;
 mod layer;
@@ -19,6 +21,7 @@ pub fn plugin(app: &mut App) {
         movement::plugin,
         player::plugin,
         enemy::plugin,
+        affix::plugin,
         tilemap::plugin,
         health::plugin,
         layer::plugin,

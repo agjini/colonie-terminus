@@ -1,6 +1,9 @@
 use crate::asset_tracking::LoadResource;
+use crate::gameplay::affix::asset::{AffixAssets, Elite};
 use crate::gameplay::animation::Animation;
+use crate::gameplay::level::RandomSeed;
 use bevy::prelude::*;
+use rand::prelude::IndexedRandom;
 use ron_asset_manager::Shandle;
 use ron_asset_manager::prelude::RonAsset;
 use serde::Deserialize;
@@ -48,6 +51,7 @@ pub struct EnemyType {
     pub weight: u32,
     pub damage: f32,
     pub cooldown: f32,
+    pub affix_chance: f32,
     #[asset]
     pub sprite: Shandle<Animation>,
 }
@@ -59,6 +63,23 @@ impl EnemyType {
 }
 
 impl EnemyAssets {
+    pub fn random(
+        &self,
+        step: u32,
+        affix_assets: &AffixAssets,
+        rng: &mut RandomSeed,
+    ) -> Option<(&EnemyType, Elite)> {
+        let Ok(enemy_type) = self
+            .types
+            .choose_weighted(&mut rng.0, |t| t.rarity_at(step))
+        else {
+            return None;
+        };
+
+        let elite = Elite::random(rng, affix_assets);
+        Some((enemy_type, elite))
+    }
+
     pub fn max_weight_at(&self, elapsed: f32, step: u32) -> u32 {
         self.max_weight
             + (self.max_weight_per_sec * elapsed) as u32
