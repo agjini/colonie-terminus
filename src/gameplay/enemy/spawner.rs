@@ -1,4 +1,4 @@
-use crate::gameplay::affix::asset::{AffixAsset, AffixAssets, Affixes};
+use crate::gameplay::affix::asset::{AffixAsset, AffixAssets, Affixes, Elite};
 use crate::gameplay::animation::Animation;
 use crate::gameplay::element::Element;
 use crate::gameplay::enemy::asset::{Damage, Enemy, EnemyAssets, EnemyType};
@@ -124,7 +124,7 @@ pub struct EnemyRoot;
 pub fn enemy(
     position: Vec2,
     enemy: &EnemyType,
-    affixes: Vec<AffixAsset>,
+    elite: Elite,
     element: Element,
     animations: &mut Assets<Animation>,
     meshes: &mut Assets<Mesh>,
@@ -142,7 +142,7 @@ pub fn enemy(
     let collider = animation.hit_box.as_collider();
     (
         Name::new(enemy.name.to_string()),
-        Affixes(affixes),
+        elite,
         WorldEntity,
         (
             Enemy {
