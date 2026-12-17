@@ -34,8 +34,8 @@ impl Element {
         }
     }
 
-    fn random<R: Rng + ?Sized>(&self, rng: &mut R) -> Option<Element> {
-        if !rng.random_bool(0.01) {
+    pub fn random<R: Rng + ?Sized>(rng: &mut R) -> Option<Element> {
+        if !rng.random_bool(1.) {
             None
         } else {
             Element::ALL.choose(rng).copied()

@@ -52,6 +52,8 @@ pub struct EnemyType {
     pub damage: f32,
     pub cooldown: f32,
     pub affix_chance: f32,
+    #[serde(default)]
+    pub scale: f32,
     #[asset]
     pub sprite: Shandle<Animation>,
 }
@@ -59,6 +61,16 @@ pub struct EnemyType {
 impl EnemyType {
     pub fn rarity_at(&self, step: u32) -> u32 {
         self.rarity + self.rarity_growth * step
+    }
+
+    pub fn modify(&mut self, elite: &Elite) {
+        let Some(m) = elite.modifier.as_ref() else {
+            return;
+        };
+        self.max_speed = self.max_speed * m.modifier.speed;
+        self.max_health = self.max_health * m.modifier.health;
+        self.scale = self.scale * m.modifier.scale;
+        self.damage = self.damage * m.modifier.damage;
     }
 }
 

@@ -1,4 +1,4 @@
-use crate::gameplay::affix::asset::{AffixAsset, AffixAssets, Affixes, Elite};
+use crate::gameplay::affix::asset::{AffixAssets, Elite};
 use crate::gameplay::animation::Animation;
 use crate::gameplay::element::Element;
 use crate::gameplay::enemy::asset::{Damage, Enemy, EnemyAssets, EnemyType};
@@ -72,8 +72,10 @@ fn spawn_enemies(
     else {
         return;
     };
+    let elite = Elite::random(&mut rng, &affix_assets);
+    let weight = elite.compute_weight(enemy_type.weight);
     let used: u32 = enemies.iter().map(|e| e.weight).sum();
-    if used + enemy_type.weight > enemy_assets.max_weight_at(elapsed, step) {
+    if used + weight > enemy_assets.max_weight_at(elapsed, step) {
         return;
     }
 
@@ -97,15 +99,11 @@ fn spawn_enemies(
     let angle = rng.0.random_range(0.0..2.0 * PI);
     let position = center + Vec2::new(angle.cos(), angle.sin()) * radius;
 
-    let affixes = build_affixes(&affix_assets);
-    let element = *Element::ALL.choose(&mut rng.0).unwrap();
-
     root.with_children(|p| {
         p.spawn(enemy(
             position,
-            enemy_type,
-            affixes,
-            element,
+            &ModifiedEnemy::new(enemy_type.clone(), elite),
+            weight,
             &mut animations,
             &mut meshes,
             &mut materials,
@@ -114,54 +112,51 @@ fn spawn_enemies(
     });
 }
 
-fn build_affixes(assets: &AffixAssets) -> Vec<AffixAsset> {
-    vec![]
-}
-
 #[derive(Component, Reflect)]
 pub struct EnemyRoot;
 
 pub fn enemy(
     position: Vec2,
-    enemy: &EnemyType,
-    elite: Elite,
-    element: Element,
+    enemy: &ModifiedEnemy,
+    weight: u32,
     animations: &mut Assets<Animation>,
     meshes: &mut Assets<Mesh>,
     materials: &mut Assets<ElementMaterial>,
     texture_atlas_layouts: &mut Assets<TextureAtlasLayout>,
 ) -> impl Bundle {
-    let size = animations.get(&enemy.sprite.handle).unwrap().size.as_vec2();
+    let size = animations
+        .get(&enemy.enemy_type.sprite.handle)
+        .unwrap()
+        .size
+        .as_vec2();
     let (sprite, animation) =
-        CharacterAnimation::init(animations, texture_atlas_layouts, &enemy.sprite);
+        CharacterAnimation::init(animations, texture_atlas_layouts, &enemy.enemy_type.sprite);
     let layout = sprite.texture_atlas.unwrap().layout;
     let mesh = Mesh::from(Rectangle::from_size(size))
         .translated_by((-animation.anchor * size).extend(0.0));
-    let material = ElementMaterial::new(Some(element), sprite.image);
+    let material = ElementMaterial::new(enemy.element, sprite.image);
 
     let collider = animation.hit_box.as_collider();
     (
-        Name::new(enemy.name.to_string()),
-        elite,
+        Name::new(enemy.enemy_type.name.to_string()),
         WorldEntity,
         (
-            Enemy {
-                weight: enemy.weight,
-            },
+            Enemy { weight },
             Damage {
-                damage: enemy.damage,
-                cooldown: enemy.cooldown,
+                damage: enemy.enemy_type.damage,
+                cooldown: enemy.enemy_type.cooldown,
             },
-            Health::new(enemy.max_health),
+            Health::new(enemy.enemy_type.max_health),
             GameLayer::Enemy,
         ),
         Mesh2d(meshes.add(mesh)),
         MeshMaterial2d(materials.add(material)),
         AtlasLayout(layout),
         animation,
-        Transform::from_xyz(position.x, position.y, 0.0),
+        Transform::from_xyz(position.x, position.y, 0.0)
+            .with_scale(Vec2::splat(enemy.enemy_type.scale).extend(1.0)),
         MovementController {
-            max_speed: enemy.max_speed,
+            max_speed: enemy.enemy_type.max_speed,
             ..default()
         },
         (
@@ -181,4 +176,19 @@ pub fn enemy(
         ),
         DebugRender::default().with_collider_color(AMBER_400.into()),
     )
+}
+
+struct ModifiedEnemy {
+    enemy_type: EnemyType,
+    element: Option<Element>,
+}
+
+impl ModifiedEnemy {
+    fn new(mut enemy_type: EnemyType, elite: Elite) -> Self {
+        enemy_type.modify(&elite);
+        Self {
+            enemy_type,
+            element: elite.element,
+        }
+    }
 }
