@@ -19,7 +19,7 @@ pub fn plugin(app: &mut App) {
             update_animation_timer.in_set(AppSystems::TickTimers),
             (
                 update_animation_movement,
-                update_animation_atlas,
+                update_animation_sprite,
                 trigger_step_sound_effect,
             )
                 .chain()
@@ -39,17 +39,13 @@ fn update_animation_movement(
     mut query: Query<(
         &MovementController,
         Option<&WeaponDirection>,
-        &mut Sprite,
-        &mut Anchor,
         &mut CharacterAnimation,
     )>,
 ) {
-    for (controller, weapon_direction, mut sprite, mut anchor, mut animation) in &mut query {
+    for (controller, weapon_direction, mut animation) in &mut query {
         let facing_x = weapon_direction.map_or(controller.direction.x, |weapon| weapon.0.x);
         if facing_x != 0.0 {
-            sprite.flip_x = facing_x < 0.0;
-            let sign = if sprite.flip_x { -1.0 } else { 1.0 };
-            anchor.set_if_neq(Anchor(animation.anchor * Vec2::new(sign, 1.0)));
+            animation.flip_x = facing_x < 0.0;
         }
 
         let animation_state = if controller.direction == Vec2::ZERO {
@@ -62,12 +58,17 @@ fn update_animation_movement(
     }
 }
 
-fn update_animation_atlas(mut query: Query<(&CharacterAnimation, &mut Sprite)>) {
-    for (animation, mut sprite) in &mut query {
-        let Some(atlas) = sprite.texture_atlas.as_mut() else {
+fn update_animation_sprite(mut query: Query<(&CharacterAnimation, &mut Sprite, &mut Anchor)>) {
+    for (animation, mut sprite, mut anchor) in &mut query {
+        if sprite.flip_x != animation.flip_x {
+            sprite.flip_x = animation.flip_x;
+        }
+        let sign = if animation.flip_x { -1.0 } else { 1.0 };
+        anchor.set_if_neq(Anchor(animation.anchor * Vec2::new(sign, 1.0)));
+        if !animation.changed() {
             continue;
-        };
-        if animation.changed() {
+        }
+        if let Some(atlas) = sprite.texture_atlas.as_mut() {
             atlas.index = animation.get_atlas_index();
         }
     }
@@ -96,6 +97,7 @@ pub struct CharacterAnimation {
     pub anchor: Vec2,
     pub hit_box: HitBox,
     pub reversed: bool,
+    pub flip_x: bool,
     frames: HashMap<CharacterAnimationState, AnimationFrames>,
     columns: usize,
     current: CurrentAnimation,
@@ -135,6 +137,7 @@ impl CharacterAnimation {
             anchor: animation.anchor,
             hit_box: animation.hit_box,
             reversed: false,
+            flip_x: false,
             frames: animation.frames.clone(),
             columns: animation.columns as usize,
             current,

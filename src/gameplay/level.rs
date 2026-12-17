@@ -16,6 +16,7 @@ use rand::{Rng, SeedableRng};
 use ron_asset_manager::Shandle;
 use ron_asset_manager::prelude::RonAsset;
 use serde::Deserialize;
+use std::ops::{Deref, DerefMut};
 
 #[derive(Component, Reflect)]
 pub struct TilemapOrigin;
@@ -24,7 +25,7 @@ pub struct TilemapOrigin;
 pub struct WorldEntity;
 
 #[derive(Resource)]
-pub struct RandomSeed(pub(crate) StdRng);
+pub struct RandomSeed(pub StdRng);
 
 pub fn plugin(app: &mut App) {
     app.load_resource::<LevelAssets>("level.ron");
@@ -99,4 +100,18 @@ fn spawn_level(
 
             spawn_tilemap(parent, &level_assets, &tileset_assets, &mut images);
         });
+}
+
+impl Deref for RandomSeed {
+    type Target = StdRng;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl DerefMut for RandomSeed {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.0
+    }
 }
